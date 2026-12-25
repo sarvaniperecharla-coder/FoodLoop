@@ -1,0 +1,530 @@
+:root {
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #fff;
+  --border: #e5e4e7;
+  --code-bg: #f4f3ec;
+  --accent: #aa3bff;
+  --accent-bg: rgba(170, 59, 255, 0.1);
+  --accent-border: rgba(170, 59, 255, 0.5);
+  --social-bg: rgba(244, 243, 236, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --border: #2e303a;
+    --code-bg: #1f2028;
+    --accent: #c084fc;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --accent-border: rgba(192, 132, 252, 0.5);
+    --social-bg: rgba(47, 48, 58, 0.5);
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+
+  #social .button-icon {
+    filter: invert(1) brightness(2);
+  }
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  width: 1126px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  border-inline: 1px solid var(--border);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+/* Donation Status Labels */
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status-badge.available {
+  background-color: #dcfce7 !important;
+  color: #166534 !important;
+}
+
+.status-badge.claimed {
+  background-color: #ffedd5 !important;
+  color: #9a3412 !important;
+}
+
+.status-badge.delivered {
+  background-color: #dbeafe !important;
+  color: #1e40af !important;
+}
+
+/* Donor Welcome Section */
+
+.welcome-section {
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 25px;
+  margin: 20px auto;
+  max-width: 800px;
+  text-align: left;
+}
+
+.welcome-section h2 {
+  color: #166534;
+  margin-bottom: 15px;
+}
+
+.welcome-section p {
+  margin: 10px 0;
+  color: #374151;
+  font-size: 15px;
+}
+
+/* Dashboard Cards */
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+  margin: 30px auto;
+  width: 100%;
+}
+
+.dashboard-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 25px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.dashboard-card h3 {
+  color: #166534;
+  margin-bottom: 12px;
+}
+
+.dashboard-card p {
+  color: #4b5563;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+/* FoodLoop Button Styling */
+
+.dashboard-container button {
+  background-color: #16a34a;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease,
+              transform 0.2s ease;
+}
+
+.dashboard-container button:hover {
+  background-color: #15803d;
+  transform: translateY(-2px);
+}
+
+.dashboard-container button:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Create Donation Form */
+
+.donation-form-container {
+  max-width: 750px;
+  margin: 30px auto;
+  padding: 30px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+
+.donation-form-container h2 {
+  color: #166534;
+  margin-bottom: 25px;
+}
+
+.donation-form-container label {
+  display: block;
+  margin-bottom: 7px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.donation-form-container input,
+.donation-form-container select,
+.donation-form-container textarea {
+  width: 100%;
+  padding: 11px 12px;
+  margin-bottom: 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  font-size: 14px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+}
+
+.donation-form-container input:focus,
+.donation-form-container select:focus,
+.donation-form-container textarea:focus {
+  outline: none;
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+.donation-form-container textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+/* My Donations Section */
+
+.donations-list {
+  max-width: 850px;
+  margin: 25px auto;
+}
+
+.donation-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 18px;
+  text-align: left;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.donation-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+}
+
+
+/* Dashboard Statistics */
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin: 25px auto;
+  width: 100%;
+}
+
+.stat-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 22px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.stat-card h3 {
+  color: #166534;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.stat-card p {
+  color: #16a34a;
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0;
+}
+
+
+.donation-card p {
+  margin: 10px 0;
+  color: #374151;
+  font-size: 14px;
+}
+
+.donation-card strong {
+  color: #166534;
+}
+
+/* NGO Dashboard Layout */
+
+.ngo-dashboard .dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 25px;
+  align-items: start;
+}
+
+.ngo-dashboard .dashboard-card {
+  width: 100%;
+  min-width: 0;
+  padding: 25px;
+  border-radius: 12px;
+}
+
+/* NGO Donation and Pickup Cards */
+
+.ngo-dashboard .donation-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 18px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ngo-dashboard .donation-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.1);
+}
+
+.ngo-dashboard .donation-card h4 {
+  margin-bottom: 12px;
+  color: #1e293b;
+}
+
+.ngo-dashboard .donation-card p {
+  margin: 8px 0;
+  line-height: 1.5;
+  color: #475569;
+}
+
+/* NGO Dashboard Responsive Design */
+
+@media (max-width: 768px) {
+  .ngo-dashboard .dashboard-cards {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .ngo-dashboard .dashboard-card {
+    padding: 18px;
+  }
+
+  .ngo-dashboard .donation-card {
+    padding: 15px;
+  }
+
+  .ngo-dashboard .dashboard-welcome h2 {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ngo-dashboard .dashboard-welcome button {
+    width: 100%;
+  }
+
+  .ngo-dashboard .donation-card h4 {
+    font-size: 16px;
+  }
+
+  .ngo-dashboard .donation-card p {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* NGO Pickup Status Badges */
+
+.ngo-status-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* Requested - Orange */
+.status-requested {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+/* Assigned - Blue */
+.status-assigned {
+  background-color: #cfe2ff;
+  color: #084298;
+}
+
+/* Picked Up - Purple */
+.status-picked_up {
+  background-color: #e9d5ff;
+  color: #6b21a8;
+}
+
+/* Delivered - Green */
+.status-delivered {
+  background-color: #d1e7dd;
+  color: #0f5132;
+}
+
+/* Volunteer Dashboard */
+
+.volunteer-dashboard .dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 25px;
+  align-items: start;
+}
+
+.volunteer-dashboard .dashboard-card {
+  width: 100%;
+  min-width: 0;
+  padding: 25px;
+  border-radius: 12px;
+}
+
+.volunteer-dashboard .dashboard-card h3 {
+  margin-bottom: 20px;
+}
+
+.volunteer-dashboard .dashboard-card h4 {
+  margin-bottom: 12px;
+  color: #333;
+}
+
+.volunteer-dashboard .dashboard-card p {
+  margin: 10px 0;
+  line-height: 1.6;
+}
+
+.volunteer-dashboard .dashboard-card button {
+  margin-top: 12px;
+}
+
+.volunteer-dashboard .ngo-status-badge {
+  margin-left: 5px;
+}
+
+/* Volunteer Dashboard Responsive Design */
+
+@media (max-width: 768px) {
+  .volunteer-dashboard .dashboard-cards {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .volunteer-dashboard .dashboard-card {
+    padding: 20px;
+  }
+
+  .volunteer-dashboard .dashboard-welcome h1 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 480px) {
+  .volunteer-dashboard .dashboard-card {
+    padding: 16px;
+  }
+
+  .volunteer-dashboard .dashboard-card button {
+    width: 100%;
+  }
+
+  .volunteer-dashboard .dashboard-card p {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}

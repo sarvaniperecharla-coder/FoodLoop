@@ -1,0 +1,31 @@
+
+# Backend framework
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+
+# Database
+SQLAlchemy==2.1.10
+PyMySQL==1.2.4
+
+# Configuration and validation
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+
+# Authentication and security
+python-jose[cryptography]==3.5.0
+pwdlib[argon2]==0.4.2
+python-multipart==0.0.34
+
+# Scheduling
+APScheduler==3.11.3
+
+# Geocoding and geographical calculations
+geopy==2.5.0
+geographiclib==2.1
+
+# Machine learning and data processing
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1
+joblib==1.6.0
