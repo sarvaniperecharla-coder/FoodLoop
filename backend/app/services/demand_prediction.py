@@ -9,14 +9,21 @@ import pandas as pd
 # 1. Locate the trained ML model
 # --------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+MODEL_FILENAME = "demand_prediction_model.pkl"
 
-MODEL_PATH = (
-    PROJECT_ROOT
-    / "ml"
-    / "models"
-    / "demand_prediction_model.pkl"
+MODEL_PATH = next(
+    (
+        parent / "ml" / "models" / MODEL_FILENAME
+        for parent in Path(__file__).resolve().parents
+        if (parent / "ml" / "models" / MODEL_FILENAME).is_file()
+    ),
+    None
 )
+
+if MODEL_PATH is None:
+    raise FileNotFoundError(
+        f"ML model file not found: {MODEL_FILENAME}"
+    )
 
 
 # --------------------------------------------------
