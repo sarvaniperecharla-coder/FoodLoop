@@ -15,14 +15,19 @@ from app.api.analytics import router as analytics_router
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 
+from app.core.database import Base, engine
+import app.models
+
 from app.services.heartbeat_scheduler import (
     start_heartbeat_scheduler,
     scheduler
 )
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    # Create all database tables if they do not exist.
+    Base.metadata.create_all(bind=engine)
 
     # Start the heartbeat scheduler.
     start_heartbeat_scheduler()
