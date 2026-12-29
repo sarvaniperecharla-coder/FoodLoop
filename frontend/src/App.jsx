@@ -6,6 +6,7 @@ import Register from "./components/Register";
 import DonorDashboard from "./components/DonorDashboard";
 import NGODashboard from "./components/NGODashboard";
 import VolunteerDashboard from "./components/VolunteerDashboard";
+import AdminDashboard from "./components/AdminDashboard";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8001";
@@ -128,11 +129,16 @@ function App() {
           onLogout={handleLogout}
         />
       ) : loggedInUser && loggedInUser.role === "volunteer" ? (
-        <VolunteerDashboard
-          user={loggedInUser}
-          onLogout={handleLogout}
-        />
-      ) : showLogin ? (
+  <VolunteerDashboard
+    user={loggedInUser}
+    onLogout={handleLogout}
+  />
+) : loggedInUser && loggedInUser.role === "admin" ? (
+  <AdminDashboard
+    user={loggedInUser}
+    onLogout={handleLogout}
+  />
+) : showLogin ? (
         <Login
           onLoginSuccess={(userData) => {
             setLoggedInUser(userData);
