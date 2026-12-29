@@ -72,7 +72,11 @@ function Register({ onLoginClick }) {
 
   return (
     <div className="login-container">
-      <form className="login-form" onSubmit={handleRegister}>
+      <form
+  className="login-form"
+  onSubmit={handleRegister}
+  autoComplete="off"
+>
         <h2>Create Account</h2>
         <p>Join the FoodLoop community</p>
 
@@ -83,18 +87,21 @@ function Register({ onLoginClick }) {
   placeholder="Enter your full name"
   value={formData.full_name}
   onChange={handleChange}
+  autoComplete="name"
   pattern="[A-Za-z ]{2,100}"
   title="Name must contain only letters and spaces"
   required
-/>
+ />
 
         <label>Email</label>
         <input
           type="email"
           name="email"
           placeholder="Enter your email"
+
           value={formData.email}
           onChange={handleChange}
+          autoComplete="off"
           required
         />
 
@@ -103,6 +110,7 @@ function Register({ onLoginClick }) {
   type="tel"
   name="phone"
   placeholder="Enter 10-digit phone number"
+  autoComplete="tel"
   value={formData.phone}
   onChange={(event) => {
     const value = event.target.value;
@@ -124,8 +132,10 @@ function Register({ onLoginClick }) {
   type="password"
   name="password"
   placeholder="Create a strong password"
+
   value={formData.password}
   onChange={handleChange}
+  autoComplete="new-password"
   minLength={8}
   pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}"
   title="Password must contain at least 8 characters, one uppercase letter, one lowercase letter, one number and one special character"
@@ -139,6 +149,7 @@ function Register({ onLoginClick }) {
   placeholder="Confirm your password"
   value={formData.confirmPassword}
   onChange={handleChange}
+  autoComplete="new-password"
   minLength={8}
   required
 />

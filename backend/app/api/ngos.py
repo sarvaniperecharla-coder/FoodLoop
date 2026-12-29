@@ -1,4 +1,5 @@
 
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -8,7 +9,6 @@ from app.models.user import User
 from app.models.ngo import NGO
 from app.schemas.ngo import NGOCreate, NGOUpdate, NGOResponse
 from app.services.geocoding import get_coordinates
-
 
 
 router = APIRouter(
@@ -26,7 +26,6 @@ router = APIRouter(
     response_model=NGOResponse,
     status_code=status.HTTP_201_CREATED
 )
-
 def create_ngo_profile(
     ngo_data: NGOCreate,
     db: Session = Depends(get_db),
@@ -52,9 +51,9 @@ def create_ngo_profile(
 
     # Get NGO coordinates
     coordinates = get_coordinates(
-    full_address,
-    fallback_address=f"{ngo_data.city}, {ngo_data.state}, India"
-)
+        full_address,
+        fallback_address=f"{ngo_data.city}, {ngo_data.state}, India"
+    )
 
     if coordinates is None:
         raise HTTPException(
@@ -94,11 +93,35 @@ def create_ngo_profile(
     return new_ngo
 
 
-
 # --------------------------------------------------
 # GET NGO PROFILE
 # --------------------------------------------------
 
+@router.get(
+    "/profile",
+    response_model=NGOResponse
+)
+def get_ngo_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("ngo"))
+):
+
+    ngo = db.query(NGO).filter(
+        NGO.user_id == current_user.id
+    ).first()
+
+    if not ngo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="NGO profile not found"
+        )
+
+    return ngo
+
+
+# --------------------------------------------------
+# UPDATE NGO PROFILE
+# --------------------------------------------------
 
 @router.patch(
     "/profile",
@@ -143,9 +166,9 @@ def update_ngo_profile(
         )
 
         coordinates = get_coordinates(
-    full_address,
-    fallback_address=f"{new_city}, {new_state}, India"
-)
+            full_address,
+            fallback_address=f"{new_city}, {new_state}, India"
+        )
 
         if coordinates is None:
             raise HTTPException(
