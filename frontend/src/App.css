@@ -262,3 +262,194 @@ nav a {
   background-color: #999;
   cursor: not-allowed;
 }
+
+/* ==========================================
+   ADMIN DASHBOARD
+========================================== */
+
+.admin-dashboard {
+  max-width: 1150px;
+  min-height: 70vh;
+  margin: 0 auto;
+  padding: 45px 30px 60px;
+}
+
+.admin-dashboard > h2 {
+  font-size: 30px;
+  color: #1d4933;
+  margin-bottom: 10px;
+}
+
+.admin-dashboard > p {
+  color: #64736a;
+  font-size: 16px;
+  margin-bottom: 35px;
+  line-height: 1.6;
+}
+
+.admin-section {
+  background-color: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+}
+
+.admin-section > h3 {
+  font-size: 22px;
+  color: #26332b;
+  margin-bottom: 22px;
+}
+
+.admin-section > button {
+  background-color: #eef7f0;
+  color: #238b57;
+  border: 1px solid #c9e5d2;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 25px;
+}
+
+.admin-section > button:hover {
+  background-color: #dcefe2;
+}
+
+.admin-ngo-card {
+  background-color: #ffffff;
+  border: 1px solid #e1e9e3;
+  border-left: 5px solid #e6ad43;
+  border-radius: 10px;
+  padding: 25px;
+  margin-bottom: 22px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.admin-ngo-card h3 {
+  font-size: 21px;
+  color: #238b57;
+  margin-bottom: 18px;
+}
+
+.admin-ngo-card p {
+  font-size: 15px;
+  color: #526158;
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+
+.admin-ngo-card strong {
+  color: #26332b;
+}
+
+.admin-ngo-card p:last-of-type {
+  display: inline-block;
+  background-color: #fff4d9;
+  color: #986600;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.approve-button,
+.reject-button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 15px 10px 15px 0;
+  transition: background-color 0.2s ease;
+}
+
+.approve-button {
+  background-color: #238b57;
+  color: white;
+}
+
+.approve-button:hover {
+  background-color: #196b41;
+}
+
+.reject-button {
+  background-color: #fff0f0;
+  color: #c0392b;
+  border: 1px solid #f1c5c1;
+}
+
+.reject-button:hover {
+  background-color: #fce0dd;
+}
+
+.rejection-textarea {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  min-height: 85px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid #d5ded7;
+  border-radius: 6px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.rejection-textarea:focus {
+  outline: none;
+  border-color: #238b57;
+  box-shadow: 0 0 4px rgba(35, 139, 87, 0.2);
+}
+
+.admin-ngo-card label {
+  display: block;
+  font-weight: 600;
+  color: #26332b;
+  margin-top: 15px;
+}
+
+.admin-dashboard .error-message {
+  color: #c0392b;
+  background-color: #fff0f0;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+}
+
+.admin-dashboard .success-message {
+  color: #196b41;
+  background-color: #e5f4e9;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 700px) {
+  .admin-dashboard {
+    padding: 25px 15px 40px;
+  }
+
+  .admin-section {
+    padding: 18px;
+  }
+
+  .admin-ngo-card {
+    padding: 18px;
+  }
+
+  .admin-dashboard > h2 {
+    font-size: 25px;
+  }
+
+  .approve-button,
+  .reject-button {
+    width: 100%;
+    margin-right: 0;
+  }
+}

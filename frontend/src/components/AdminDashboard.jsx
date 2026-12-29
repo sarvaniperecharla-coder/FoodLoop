@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8001";
 
-function AdminDashboard({ onLogout }) {
+function AdminDashboard() {
   const [pendingNGOs, setPendingNGOs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -149,14 +149,14 @@ function AdminDashboard({ onLogout }) {
   };
 
   return (
-    <main className="dashboard">
+    <main className="admin-dashboard">
       <h2>Admin Dashboard</h2>
 
       <p>Manage NGO applications and verification requests.</p>
 
-      <button onClick={onLogout}>Logout</button>
 
-      <section>
+
+      <section className="admin-section">
         <h3>Pending NGO Applications</h3>
 
         <button onClick={fetchPendingNGOs}>
@@ -175,7 +175,7 @@ function AdminDashboard({ onLogout }) {
 
         {!loading &&
           pendingNGOs.map((ngo) => (
-            <article className="ngo-card" key={ngo.id}>
+            <article className="admin-ngo-card" key={ngo.id}>
               <h3>{ngo.organization_name}</h3>
 
               <p>
@@ -203,14 +203,17 @@ function AdminDashboard({ onLogout }) {
                 {ngo.verification_status}
               </p>
 
-              <button onClick={() => approveNGO(ngo.id)}>
-                Approve NGO
-              </button>
-
+              <button
+  className="approve-button"
+  onClick={() => approveNGO(ngo.id)}
+>
+  Approve NGO
+</button>
               <div>
                 <label>
                   Rejection Reason:
                   <textarea
+                   className="rejection-textarea"
                     value={rejectionReasons[ngo.id] || ""}
                     onChange={(event) =>
                       setRejectionReasons((previous) => ({
@@ -222,9 +225,12 @@ function AdminDashboard({ onLogout }) {
                   />
                 </label>
 
-                <button onClick={() => rejectNGO(ngo.id)}>
-                  Reject NGO
-                </button>
+                <button
+  className="reject-button"
+  onClick={() => rejectNGO(ngo.id)}
+>
+  Reject NGO
+</button>
               </div>
             </article>
           ))}
