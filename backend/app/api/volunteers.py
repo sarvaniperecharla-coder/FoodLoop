@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
+from app.services.geocoding import get_coordinates
 
 from app.models.user import User
 from app.models.volunteer import Volunteer
@@ -12,7 +13,8 @@ from app.schemas.volunteer import (
     VolunteerCreate,
     VolunteerUpdate,
     VolunteerResponse,
-    VolunteerAvailabilityUpdate
+    VolunteerAvailabilityUpdate,
+    VolunteerLocationUpdate
 )
 
 
@@ -51,10 +53,24 @@ def create_volunteer_profile(
             detail="Volunteer profile already exists"
         )
 
-    # Step 3: Create volunteer profile
+    # Step 3: Generate coordinates from address and city
+    full_address = f"{volunteer_data.address}, {volunteer_data.city}, India"
+
+    coordinates = get_coordinates(full_address)
+
+    if coordinates is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Could not determine volunteer location. Please check the address."
+        )
+
+    # Step 4: Create volunteer profile
     new_volunteer = Volunteer(
         user_id=current_user.id,
-        **volunteer_data.model_dump()
+        address=volunteer_data.address,
+        city=volunteer_data.city,
+        latitude=coordinates["latitude"],
+        longitude=coordinates["longitude"]
     )
 
     db.add(new_volunteer)
@@ -62,6 +78,7 @@ def create_volunteer_profile(
     db.refresh(new_volunteer)
 
     return new_volunteer
+
 
 
 @router.get(
@@ -169,6 +186,44 @@ def update_volunteer_availability(
 
     # Step 3: Update availability
     volunteer.is_available = availability_data.is_available
+
+    # Step 4: Save changes
+    db.commit()
+    db.refresh(volunteer)
+
+    return volunteer
+
+@router.patch(
+    "/location",
+    response_model=VolunteerResponse
+)
+def update_volunteer_location(
+    location_data: VolunteerLocationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Step 1: Verify volunteer role
+    if current_user.role != "volunteer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only volunteers can update their location"
+        )
+
+    # Step 2: Find volunteer profile
+    volunteer = db.query(Volunteer).filter(
+        Volunteer.user_id == current_user.id
+    ).first()
+
+    if not volunteer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Volunteer profile not found"
+        )
+
+    # Step 3: Update current GPS coordinates
+    volunteer.latitude = location_data.latitude
+    volunteer.longitude = location_data.longitude
 
     # Step 4: Save changes
     db.commit()

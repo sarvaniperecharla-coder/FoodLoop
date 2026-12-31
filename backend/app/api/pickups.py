@@ -21,6 +21,7 @@ from app.schemas.pickup import (
     PickupResponse
 )
 from app.services.matching import find_matching_ngos
+from app.utils.location import calculate_distance
 from app.services.connection_manager import manager
 from sqlalchemy.exc import IntegrityError
 
@@ -140,7 +141,6 @@ def get_my_pickup_requests(
     "/available",
     response_model=list[PickupResponse]
 )
-
 def get_available_pickups(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -170,7 +170,14 @@ def get_available_pickups(
             detail="You must be available to view pickup requests"
         )
 
-    # Step 4: Retrieve unassigned, non-expired pickup requests
+    # Step 4: Verify current GPS location exists
+    if volunteer.latitude is None or volunteer.longitude is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current location is required to view nearby pickups"
+        )
+
+    # Step 5: Retrieve unassigned, non-expired pickup requests
     current_time = datetime.now()
 
     pickups = (
@@ -184,9 +191,26 @@ def get_available_pickups(
         .order_by(Pickup.requested_at.asc())
         .all()
     )
+    # Step 6: Filter pickups within 10 km
+    nearby_pickups = []
 
-    return pickups
+    for pickup in pickups:
+        donation = pickup.donation
 
+        if donation.latitude is None or donation.longitude is None:
+            continue
+
+        distance = calculate_distance(
+            volunteer.latitude,
+            volunteer.longitude,
+            donation.latitude,
+            donation.longitude
+        )
+
+        if distance <= 10:
+            nearby_pickups.append(pickup)
+
+    return nearby_pickups
 
 @router.get(
     "/my-assignments",
@@ -225,6 +249,7 @@ def get_my_assignments(
 
 
 
+
 @router.post(
     "/{pickup_id}/accept",
     response_model=PickupResponse
@@ -234,7 +259,6 @@ async def accept_pickup(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     # Step 1: Verify volunteer role
     if current_user.role != "volunteer":
         raise HTTPException(
@@ -260,7 +284,14 @@ async def accept_pickup(
             detail="You are currently unavailable for pickups"
         )
 
-    # Step 4: Check whether pickup exists
+    # Step 4: Verify current GPS location
+    if volunteer.latitude is None or volunteer.longitude is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current location is required to accept pickups"
+        )
+
+    # Step 5: Check whether pickup exists
     pickup = db.query(Pickup).filter(
         Pickup.id == pickup_id
     ).first()
@@ -271,7 +302,39 @@ async def accept_pickup(
             detail="Pickup request not found"
         )
 
-    # Step 5: Atomically assign the pickup
+    # Step 6: Retrieve the donation
+    donation = db.query(Donation).filter(
+        Donation.id == pickup.donation_id
+    ).first()
+
+    if not donation:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Donation not found"
+        )
+
+    # Step 7: Verify pickup coordinates
+    if donation.latitude is None or donation.longitude is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pickup location coordinates are missing"
+        )
+
+    # Step 8: Calculate distance
+    distance = calculate_distance(
+        volunteer.latitude,
+        volunteer.longitude,
+        donation.latitude,
+        donation.longitude
+    )
+
+    if distance > 10:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This pickup is outside your 10 km service radius"
+        )
+
+    # Step 9: Atomically assign the pickup
     updated_rows = db.query(Pickup).filter(
         Pickup.id == pickup_id,
         Pickup.status == "requested",
@@ -285,20 +348,19 @@ async def accept_pickup(
         synchronize_session=False
     )
 
-    # Step 6: Check whether assignment succeeded
+    # Step 10: Check whether assignment succeeded
     if updated_rows == 0:
         db.rollback()
-
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This pickup has already been accepted or is no longer available"
+            detail="Pickup has already been assigned"
         )
 
-        # Step 7: Save assignment
+    # Step 11: Save assignment
     db.commit()
     db.refresh(pickup)
 
-    # Step 8: Send notification to the NGO
+    # Step 12: Send notification to the NGO
     ngo = db.query(NGO).filter(
         NGO.id == pickup.ngo_id
     ).first()
@@ -315,8 +377,8 @@ async def accept_pickup(
             ngo.user_id
         )
 
+    # Step 13: Return updated pickup
     return pickup
-
 
 @router.patch(
     "/{pickup_id}/picked-up",

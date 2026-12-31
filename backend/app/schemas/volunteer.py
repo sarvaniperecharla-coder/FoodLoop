@@ -8,10 +8,6 @@ class VolunteerCreate(BaseModel):
 
     city: str = Field(min_length=2, max_length=100)
 
-    latitude: float | None = None
-
-    longitude: float | None = None
-
 
 class VolunteerUpdate(BaseModel):
 
@@ -57,3 +53,15 @@ class VolunteerResponse(BaseModel):
 
 class VolunteerAvailabilityUpdate(BaseModel):
     is_available: bool
+
+class VolunteerLocationUpdate(BaseModel):
+
+    latitude: float = Field(
+        ge=-90,
+        le=90
+    )
+
+    longitude: float = Field(
+        ge=-180,
+        le=180
+    )

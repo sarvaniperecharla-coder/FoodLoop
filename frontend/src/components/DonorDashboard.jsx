@@ -32,6 +32,7 @@ const [editingDonationId, setEditingDonationId] = useState(null);
   const [donationsLoading, setDonationsLoading] = useState(false);
   const [showDeliveredDonations, setShowDeliveredDonations] = useState(false);
   const [donationsError, setDonationsError] = useState("");
+  const [originalPickupAddress, setOriginalPickupAddress] = useState("");
   useEffect(() => {
   async function loadDonations() {
     try {
@@ -111,57 +112,78 @@ async function fetchMyDonations(openSection = true) {
   }
 }
 
+
 function handleEditDonation(donation) {
-  const addressParts = donation.pickup_address
-    .split(",")
-    .map((part) => part.trim());
 
-  let house_building = "";
-  let street = "";
-  let locality = "";
-  let city = "";
-  let state = "";
-  let pincode = "";
+const addressParts = donation.pickup_address
+  .split(",")
+  .map((part) => part.trim());
 
-  if (addressParts.length >= 6) {
-    // New address format
-    [
-      house_building,
-      street,
-      locality,
-      city,
-      state,
-      pincode,
-    ] = addressParts;
-  } else if (addressParts.length === 5) {
-    // Older five-part address format
-    [
-      house_building,
-      street,
-      locality,
-      city,
-      state,
-    ] = addressParts;
-  } else if (addressParts.length === 4) {
-    [
-      house_building,
-      street,
-      locality,
-      city,
-    ] = addressParts;
-  } else if (addressParts.length === 3) {
-    [
-      locality,
-      city,
-      state,
-    ] = addressParts;
-  } else if (addressParts.length === 2) {
-    // Example: Kukatpally, Hyderabad
-    locality = addressParts[0];
-    city = addressParts[1];
-  } else if (addressParts.length === 1) {
-    locality = addressParts[0];
-  }
+let house_building = "";
+let street = "";
+let locality = "";
+let city = "";
+let state = "";
+let pincode = "";
+
+if (addressParts.length === 7) {
+  house_building = addressParts.slice(0, 2).join(", ");
+  street = addressParts[2];
+  locality = addressParts[3];
+  city = addressParts[4];
+  state = addressParts[5];
+  pincode = addressParts[6];
+
+} else if (addressParts.length >= 8) {
+  house_building = addressParts[0];
+  street = addressParts[1];
+  locality = addressParts.slice(2, -3).join(", ");
+  city = addressParts[addressParts.length - 3];
+  state = addressParts[addressParts.length - 2];
+  pincode = addressParts[addressParts.length - 1];
+
+} else if (addressParts.length === 6) {
+  [
+    house_building,
+    street,
+    locality,
+    city,
+    state,
+    pincode,
+  ] = addressParts;
+
+} else if (addressParts.length === 5) {
+  [
+    house_building,
+    street,
+    locality,
+    city,
+    state,
+  ] = addressParts;
+
+} else if (addressParts.length === 4) {
+  [
+    house_building,
+    street,
+    locality,
+    city,
+  ] = addressParts;
+
+} else if (addressParts.length === 3) {
+  [
+    locality,
+    city,
+    state,
+  ] = addressParts;
+
+} else if (addressParts.length === 2) {
+  locality = addressParts[0];
+  city = addressParts[1];
+
+} else if (addressParts.length === 1) {
+  locality = addressParts[0];
+}
+
 
   setFormData({
     food_name: donation.food_name,
@@ -183,6 +205,7 @@ function handleEditDonation(donation) {
   });
 
   setEditingDonationId(donation.id);
+  setOriginalPickupAddress(donation.pickup_address);
   setIsEditing(true);
 
   setShowDonationForm(true);
@@ -192,6 +215,7 @@ function handleEditDonation(donation) {
   setMessage("");
   setError("");
 }
+
 
 
   const handleDeleteDonation = async (donationId) => {
@@ -228,94 +252,120 @@ function handleEditDonation(donation) {
 };
 
   async function handleSubmit(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    setMessage("");
-    setError("");
-
-    setLoading(true);
-
-    try {
-      const token = localStorage.getItem("access_token");
-
-
-const donationData = {
-  food_name: formData.food_name,
-  description: formData.description.trim() || null,
-  quantity: formData.quantity,
-  unit: formData.unit,
-  food_category: formData.food_category,
-
-  expiry_date: new Date(formData.expiry_date)
-    .toISOString()
-    .slice(0, 19),
-
-  pickup_address: [
-    formData.house_building,
-    formData.street,
-    formData.locality,
-    formData.city,
-    formData.state,
-    formData.pincode,
-  ]
-    .filter((value) => value.trim() !== "")
-    .join(", "),
-
-  locality: [
-  formData.locality,
-  formData.state,
-]
-  .filter((value) => value.trim() !== "")
-  .join(", "),
-};
-
-      const response = await fetch(
-  isEditing
-    ? `${API_BASE_URL}/donations/${editingDonationId}`
-    : `${API_BASE_URL}/donations/`,
-  {
-    method: isEditing ? "PATCH" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-
-          body: JSON.stringify(donationData),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Could not create donation"
-        );
-      }
-
-     setMessage(
-  isEditing
-    ? "Donation updated successfully!"
-    : "Donation created successfully!"
-);
-
-setTimeout(() => {
   setMessage("");
-}, 3000);
+  setError("");
 
-setFormData(initialFormData);
+  setLoading(true);
 
-setIsEditing(false);
-setEditingDonationId(null);
-await fetchMyDonations(false);
-    } catch (error) {
-      setError(error.message);
+  try {
+    const token = localStorage.getItem("access_token");
 
-    } finally {
-      setLoading(false);
+    // Build the current pickup address.
+    const currentPickupAddress = [
+      formData.house_building,
+      formData.street,
+      formData.locality,
+      formData.city,
+      formData.state,
+      formData.pincode,
+    ]
+      .filter((value) => value.trim() !== "")
+      .join(", ");
+
+    // Normalize address spacing before comparing.
+    const normalizeAddress = (address) =>
+      address.split(",").map((part) => part.trim()).join(", ");
+
+    // Prepare donation details.
+    const donationData = {
+      food_name: formData.food_name,
+      description: formData.description.trim() || null,
+      quantity: formData.quantity,
+      unit: formData.unit,
+      food_category: formData.food_category,
+      expiry_date: new Date(formData.expiry_date)
+        .toISOString()
+        .slice(0, 19),
+    };
+
+    // Include address information when creating a donation.
+    if (!isEditing) {
+      donationData.pickup_address = currentPickupAddress;
+
+      donationData.locality = [
+        formData.locality,
+        formData.state,
+      ]
+        .filter((value) => value.trim() !== "")
+        .join(", ");
     }
+
+    // Include address information only when it has actually changed.
+    if (
+      isEditing &&
+      normalizeAddress(currentPickupAddress) !==
+        normalizeAddress(originalPickupAddress)
+    ) {
+      donationData.pickup_address = currentPickupAddress;
+
+      donationData.locality = [
+        formData.locality,
+        formData.state,
+      ]
+        .filter((value) => value.trim() !== "")
+        .join(", ");
+    }
+
+    // Send the request to the backend.
+    const response = await fetch(
+      isEditing
+        ? `${API_BASE_URL}/donations/${editingDonationId}`
+        : `${API_BASE_URL}/donations/`,
+      {
+        method: isEditing ? "PATCH" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(donationData),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        typeof data.detail === "string"
+          ? data.detail
+          : "Could not create donation"
+      );
+    }
+
+    setMessage(
+      isEditing
+        ? "Donation updated successfully!"
+        : "Donation created successfully!"
+    );
+
+    setTimeout(() => {
+      setMessage("");
+    }, 3000);
+
+    setFormData(initialFormData);
+
+    setIsEditing(false);
+    setEditingDonationId(null);
+    setOriginalPickupAddress("");
+
+    await fetchMyDonations(false);
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <div className="dashboard-container">

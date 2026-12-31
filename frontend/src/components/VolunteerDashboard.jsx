@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef  } from "react";
 import API_BASE_URL from "../api";
 
 function VolunteerDashboard({ user, onLogout }) {
@@ -8,61 +8,107 @@ function VolunteerDashboard({ user, onLogout }) {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profileExists, setProfileExists] = useState(null);
+  const [profileAddress, setProfileAddress] = useState("");
+  const [profileCity, setProfileCity] = useState("");
+  const [profileError, setProfileError] = useState("");
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [locationStatus, setLocationStatus] = useState(
+  "Waiting for location permission..."
+);
 
-  useEffect(() => {
+const lastLocationUpdate = useRef(0);
+
+
+useEffect(() => {
   async function fetchPickupData() {
     const token = localStorage.getItem("access_token");
 
-    // Fetch available pickups
     try {
-      const availableResponse = await fetch(
-        `${API_BASE_URL}/pickups/available`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const availableData = await availableResponse.json();
-
-      if (!availableResponse.ok) {
-        throw new Error(
-          availableData.detail || "Could not fetch available pickups."
+      // Step 1: Check whether the volunteer profile exists
+      try {
+        const profileResponse = await fetch(
+          `${API_BASE_URL}/volunteers/profile`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
+
+        const profileData = await profileResponse.json();
+
+        if (profileResponse.status === 404) {
+          setProfileExists(false);
+          return;
+        }
+
+        if (!profileResponse.ok) {
+          throw new Error(
+            profileData.detail || "Failed to fetch volunteer profile."
+          );
+        }
+
+        setProfileExists(true);
+      } catch (error) {
+        setError(error.message);
+        return;
       }
 
-      setAvailablePickups(availableData);
-    } catch (error) {
-      setError(error.message);
-    }
-
-    // Fetch assigned pickups
-    try {
-      const assignmentsResponse = await fetch(
-        `${API_BASE_URL}/pickups/my-assignments`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const assignmentsData = await assignmentsResponse.json();
-
-      if (!assignmentsResponse.ok) {
-        throw new Error(
-          assignmentsData.detail || "Could not fetch your assignments."
+      // Step 2: Fetch available pickups independently
+      try {
+        const availableResponse = await fetch(
+          `${API_BASE_URL}/pickups/available`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
+
+        const availableData = await availableResponse.json();
+
+        if (availableResponse.status === 403) {
+          // An unavailable volunteer cannot accept new pickups.
+          setAvailablePickups([]);
+        } else if (!availableResponse.ok) {
+          throw new Error(
+            availableData.detail || "Failed to fetch available pickups."
+          );
+        } else {
+          setAvailablePickups(availableData);
+        }
+      } catch (error) {
+        setError(error.message);
       }
 
-      setMyAssignments(assignmentsData);
-    } catch (error) {
-      setError((currentError) =>
-        currentError
-          ? `${currentError} ${error.message}`
-          : error.message
-      );
+      // Step 3: Fetch assigned pickups independently
+      try {
+        const assignmentsResponse = await fetch(
+          `${API_BASE_URL}/pickups/my-assignments`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const assignmentsData = await assignmentsResponse.json();
+
+        if (!assignmentsResponse.ok) {
+          throw new Error(
+            assignmentsData.detail || "Failed to fetch assigned pickups."
+          );
+        }
+
+        setMyAssignments(assignmentsData);
+      } catch (error) {
+        setError((currentError) =>
+          currentError
+            ? `${currentError} ${error.message}`
+            : error.message
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -71,6 +117,170 @@ function VolunteerDashboard({ user, onLogout }) {
   fetchPickupData();
 }, []);
 
+useEffect(() => {
+  // Start tracking only after the volunteer profile exists
+  if (profileExists !== true) {
+    return;
+  }
+
+  // Check browser GPS support
+  if (!navigator.geolocation) {
+  return;
+}
+
+  const token = localStorage.getItem("access_token");
+
+  async function updateLocation(position) {
+    const now = Date.now();
+
+    // Avoid sending location updates more frequently than every 30 seconds
+    if (now - lastLocationUpdate.current < 30000) {
+      return;
+    }
+
+    lastLocationUpdate.current = now;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/volunteers/location`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Could not update your location."
+        );
+      }
+
+      setLocationStatus("Your current location is being tracked.");
+    } catch (error) {
+      setLocationStatus(error.message);
+      lastLocationUpdate.current = 0;
+    }
+  }
+
+  function handleLocationError(error) {
+    if (error.code === 1) {
+      setLocationStatus("Location permission denied. Please enable location access.");
+    } else if (error.code === 2) {
+      setLocationStatus("Your current location is unavailable.");
+    } else if (error.code === 3) {
+      setLocationStatus("Location request timed out. Trying again...");
+    }
+  }
+
+  const watchId = navigator.geolocation.watchPosition(
+    updateLocation,
+    handleLocationError,
+    {
+      enableHighAccuracy: true,
+      maximumAge: 10000,
+      timeout: 15000,
+    }
+  );
+
+  // Stop tracking when the dashboard component unmounts
+  return () => {
+    navigator.geolocation.clearWatch(watchId);
+  };
+}, [profileExists]);
+
+
+
+async function handleCreateVolunteerProfile(event) {
+  event.preventDefault();
+
+  setProfileError("");
+  setProfileLoading(true);
+
+  try {
+    const token = localStorage.getItem("access_token");
+
+    const response = await fetch(
+      `${API_BASE_URL}/volunteers/profile`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          address: profileAddress,
+          city: profileCity,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "Could not create volunteer profile."
+      );
+    }
+
+    setProfileExists(true);
+    alert("Volunteer profile created successfully!");
+
+    // Fetch available pickups
+    const availableResponse = await fetch(
+      `${API_BASE_URL}/pickups/available`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const availableData = await availableResponse.json();
+
+    if (!availableResponse.ok) {
+      throw new Error(
+        availableData.detail || "Could not fetch available pickups."
+      );
+    }
+
+    setAvailablePickups(availableData);
+
+    // Fetch assigned pickups
+    const assignmentsResponse = await fetch(
+      `${API_BASE_URL}/pickups/my-assignments`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const assignmentsData = await assignmentsResponse.json();
+
+    if (!assignmentsResponse.ok) {
+      throw new Error(
+        assignmentsData.detail || "Could not fetch your assignments."
+      );
+    }
+
+    setMyAssignments(assignmentsData);
+
+  } catch (error) {
+    setProfileError(error.message);
+
+  } finally {
+    setProfileLoading(false);
+  }
+}
 
 async function handleAcceptPickup(pickupId) {
   try {
@@ -150,6 +360,67 @@ async function handleMarkPickedUp(pickupId) {
 }
 
 
+if (profileExists === false) {
+  return (
+    <div className="dashboard-container volunteer-dashboard">
+      <div className="dashboard-card">
+        <h2>Complete Your Volunteer Profile</h2>
+
+        <p>
+          Please provide your location details to start
+          accepting food pickups.
+        </p>
+
+        <form onSubmit={handleCreateVolunteerProfile}>
+
+          <div className="form-group">
+            <label>Address</label>
+            <input
+              type="text"
+              value={profileAddress}
+              onChange={(e) => setProfileAddress(e.target.value)}
+              placeholder="Enter your address"
+              required
+              minLength={5}
+              maxLength={500}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>City</label>
+            <input
+              type="text"
+              value={profileCity}
+              onChange={(e) => setProfileCity(e.target.value)}
+              placeholder="Enter your city"
+              required
+              minLength={2}
+              maxLength={100}
+            />
+          </div>
+
+          {profileError && (
+            <p className="error-message">{profileError}</p>
+          )}
+
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={profileLoading}
+          >
+            {profileLoading
+              ? "Creating Profile..."
+              : "Create Volunteer Profile"}
+          </button>
+
+        </form>
+      </div>
+    </div>
+  );
+}
+
+
+
 
   return (
     <div className="dashboard-container volunteer-dashboard">
@@ -157,6 +428,12 @@ async function handleMarkPickedUp(pickupId) {
         <div>
           <h2>Welcome, {user.full_name}!</h2>
           <p>Manage your food pickup and delivery activities.</p>
+          <p className="location-status">
+  <strong>Location:</strong>{" "}
+  {!navigator.geolocation
+    ? "Geolocation is not supported by this browser."
+    : locationStatus}
+</p>
         </div>
 
         <button className="logout-button" onClick={onLogout}>

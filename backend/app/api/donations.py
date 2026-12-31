@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from app.models.donation import Donation
 from app.models.user import User
 from app.services.geocoding import get_coordinates
+from app.models.ngo import NGO
+from app.utils.location import calculate_distance
 
 
 from app.schemas.donation import (
@@ -90,6 +92,7 @@ def create_donation(
 # 2. VIEW AVAILABLE FOOD DONATIONS
 # --------------------------------------------------
 
+
 @router.get(
     "/",
     response_model=list[DonationResponse]
@@ -98,11 +101,10 @@ def get_donations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
-    # Get the current date and time
+    # Step 1: Get the current date and time
     current_time = datetime.now()
 
-    # Retrieve available and non-expired donations
+    # Step 2: Retrieve available and non-expired donations
     donations = db.query(Donation).filter(
         Donation.status == "available",
         Donation.expiry_date > current_time
@@ -110,6 +112,58 @@ def get_donations(
         Donation.created_at.desc()
     ).all()
 
+    # Step 3: Apply geographical filtering for NGOs
+    if current_user.role == "ngo":
+
+        # Retrieve the logged-in NGO's profile
+        ngo = db.query(NGO).filter(
+            NGO.user_id == current_user.id
+        ).first()
+
+        if not ngo:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="NGO profile not found"
+            )
+
+        # Only approved NGOs can view available donations
+        if ngo.verification_status != "approved":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only approved NGOs can view available donations"
+            )
+
+        # Check whether NGO coordinates exist
+        if ngo.latitude is None or ngo.longitude is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="NGO location coordinates are missing"
+            )
+
+        # Store donations within the NGO's service radius
+        nearby_donations = []
+
+        for donation in donations:
+
+            # Skip donations without coordinates
+            if donation.latitude is None or donation.longitude is None:
+                continue
+
+            # Calculate distance between NGO and donation
+            distance = calculate_distance(
+                ngo.latitude,
+                ngo.longitude,
+                donation.latitude,
+                donation.longitude
+            )
+
+            # Include donation only if it is within service radius
+            if distance <= ngo.service_radius_km:
+                nearby_donations.append(donation)
+
+        return nearby_donations
+
+    # Step 4: Preserve existing behaviour for other roles
     return donations
 
 
@@ -197,8 +251,11 @@ def update_donation(
     # Extract locality (not a database column)
     locality = update_data.pop("locality", None)
 
-    # Recalculate coordinates if the pickup address changes
-    if "pickup_address" in update_data:
+        # Recalculate coordinates if the pickup address changes
+    if (
+        "pickup_address" in update_data
+        and update_data["pickup_address"] != donation.pickup_address
+    ):
 
         if not locality:
             raise HTTPException(
