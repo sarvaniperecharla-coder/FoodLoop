@@ -86,7 +86,9 @@ class DonationUpdate(BaseModel):
     default=None,
     min_length=2,
     max_length=100
-)
+    )
+    city: str | None = Field(default=None, min_length=2, max_length=100)
+    state: str | None = Field(default=None, min_length=2, max_length=100)
 
     latitude: float | None = None
     longitude: float | None = None

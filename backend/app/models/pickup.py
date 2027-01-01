@@ -87,3 +87,4 @@ class Pickup(Base):
         nullable=False
     )
     donation = relationship("Donation")
+    ngo = relationship("NGO")

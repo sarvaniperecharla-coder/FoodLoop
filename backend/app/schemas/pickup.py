@@ -38,12 +38,23 @@ class DonationDetails(BaseModel):
     model_config = {
         "from_attributes": True
     }
+class NGODeliveryDetails(BaseModel):
+    organization_name: str
+    address: str
+    city: str
+    state: str
+    pincode: str
+
+    model_config = {
+        "from_attributes": True
+    }
 class PickupResponse(BaseModel):
 
     id: int
     donation_id: int
     donation: DonationDetails
     ngo_id: int
+    ngo: NGODeliveryDetails
     volunteer_id: int | None
 
     status: str

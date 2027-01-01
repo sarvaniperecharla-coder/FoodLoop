@@ -50,7 +50,11 @@ def create_donation(
     # Get coordinates from the pickup address
     coordinates = get_coordinates(
     donation_data.pickup_address + ", India",
-    fallback_address=donation_data.locality + ", India"
+    fallback_address=(
+        f"{donation_data.locality}, "
+        f"{donation_data.city}, "
+        f"{donation_data.state}, India"
+    )
 )
     # Stop creation if the address cannot be located
     if coordinates is None:
@@ -248,24 +252,26 @@ def update_donation(
                 detail="Expiry date must be in the future"
             )
 
-    # Extract locality (not a database column)
+        # Extract location details (not database columns)
     locality = update_data.pop("locality", None)
+    city = update_data.pop("city", None)
+    state = update_data.pop("state", None)
 
-        # Recalculate coordinates if the pickup address changes
+    # Recalculate coordinates if the pickup address changes
     if (
         "pickup_address" in update_data
         and update_data["pickup_address"] != donation.pickup_address
     ):
 
-        if not locality:
+        if not locality or not city or not state:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Locality information is required when updating the pickup address"
+                detail="Locality, city, and state are required when updating the pickup address"
             )
 
         coordinates = get_coordinates(
             update_data["pickup_address"] + ", India",
-            fallback_address=locality + ", India"
+            fallback_address=f"{locality}, {city}, {state}, India"
         )
 
         if coordinates is None:

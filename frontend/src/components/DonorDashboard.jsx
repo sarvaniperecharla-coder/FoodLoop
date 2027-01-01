@@ -32,7 +32,7 @@ const [editingDonationId, setEditingDonationId] = useState(null);
   const [donationsLoading, setDonationsLoading] = useState(false);
   const [showDeliveredDonations, setShowDeliveredDonations] = useState(false);
   const [donationsError, setDonationsError] = useState("");
-  const [originalPickupAddress, setOriginalPickupAddress] = useState("");
+
   useEffect(() => {
   async function loadDonations() {
     try {
@@ -205,7 +205,7 @@ if (addressParts.length === 7) {
   });
 
   setEditingDonationId(donation.id);
-  setOriginalPickupAddress(donation.pickup_address);
+
   setIsEditing(true);
 
   setShowDonationForm(true);
@@ -264,59 +264,32 @@ if (addressParts.length === 7) {
 
     // Build the current pickup address.
     const currentPickupAddress = [
-      formData.house_building,
-      formData.street,
-      formData.locality,
-      formData.city,
-      formData.state,
-      formData.pincode,
-    ]
-      .filter((value) => value.trim() !== "")
-      .join(", ");
+  formData.house_building,
+  formData.street,
+  formData.locality,
+  formData.city,
+  formData.state,
+  formData.pincode,
+]
+  .filter((value) => value.trim() !== "")
+  .join(", ");
 
-    // Normalize address spacing before comparing.
-    const normalizeAddress = (address) =>
-      address.split(",").map((part) => part.trim()).join(", ");
+// Prepare donation details.
+   const donationData = {
+  food_name: formData.food_name,
+  description: formData.description.trim() || null,
+  quantity: formData.quantity,
+  unit: formData.unit,
+  food_category: formData.food_category,
+  expiry_date: new Date(formData.expiry_date)
+    .toISOString()
+    .slice(0, 19),
+  pickup_address: currentPickupAddress,
+  locality: formData.locality,
+  city: formData.city,
+  state: formData.state,
+};
 
-    // Prepare donation details.
-    const donationData = {
-      food_name: formData.food_name,
-      description: formData.description.trim() || null,
-      quantity: formData.quantity,
-      unit: formData.unit,
-      food_category: formData.food_category,
-      expiry_date: new Date(formData.expiry_date)
-        .toISOString()
-        .slice(0, 19),
-    };
-
-    // Include address information when creating a donation.
-    if (!isEditing) {
-      donationData.pickup_address = currentPickupAddress;
-
-      donationData.locality = [
-        formData.locality,
-        formData.state,
-      ]
-        .filter((value) => value.trim() !== "")
-        .join(", ");
-    }
-
-    // Include address information only when it has actually changed.
-    if (
-      isEditing &&
-      normalizeAddress(currentPickupAddress) !==
-        normalizeAddress(originalPickupAddress)
-    ) {
-      donationData.pickup_address = currentPickupAddress;
-
-      donationData.locality = [
-        formData.locality,
-        formData.state,
-      ]
-        .filter((value) => value.trim() !== "")
-        .join(", ");
-    }
 
     // Send the request to the backend.
     const response = await fetch(
@@ -357,7 +330,7 @@ if (addressParts.length === 7) {
 
     setIsEditing(false);
     setEditingDonationId(null);
-    setOriginalPickupAddress("");
+
 
     await fetchMyDonations(false);
   } catch (error) {

@@ -322,6 +322,16 @@ async function handleAcceptPickup(pickupId) {
   }
 }
 
+function navigateToAddress(address) {
+  if (!address || !address.trim()) {
+    alert("Address is not available.");
+    return;
+  }
+
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}&travelmode=driving`;
+  window.open(mapsUrl, "_blank", "noopener,noreferrer");
+}
+
 
 async function handleMarkPickedUp(pickupId) {
   try {
@@ -501,47 +511,88 @@ if (profileExists === false) {
     <p>You have no assigned pickups.</p>
   )}
 
-  {!loading && myAssignments.map((pickup) => (
-    <div className="pickup-card" key={pickup.id}>
-      <h4>{pickup.donation.food_name}</h4>
+  {!loading && myAssignments.map((pickup) => {
+    const ngoAddress = pickup.ngo
+      ? [
+          pickup.ngo.address,
+          pickup.ngo.city,
+          pickup.ngo.state,
+          pickup.ngo.pincode,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : "";
 
-      <p>
-        <strong>Pickup ID:</strong> {pickup.id}
-      </p>
+    return (
+      <div className="pickup-card" key={pickup.id}>
+        <h4>{pickup.donation.food_name}</h4>
 
-      <p>
-        <strong>Quantity:</strong>{" "}
-        {pickup.donation.quantity} {pickup.donation.unit}
-      </p>
+        <p>
+          <strong>Pickup ID:</strong> {pickup.id}
+        </p>
 
-      <p>
-        <strong>Category:</strong>{" "}
-        {pickup.donation.food_category}
-      </p>
+        <p>
+          <strong>Quantity:</strong>{" "}
+          {pickup.donation.quantity} {pickup.donation.unit}
+        </p>
 
-      <p>
-        <strong>Pickup Address:</strong>{" "}
-        {pickup.donation.pickup_address}
-      </p>
+        <p>
+          <strong>Category:</strong>{" "}
+          {pickup.donation.food_category}
+        </p>
 
-      <p>
-        <strong>Status:</strong>{" "}
-        <span className={`ngo-status-badge status-${pickup.status}`}>
-          {pickup.status}
-        </span>
-      </p>
-      {pickup.status === "assigned" && (
-  <button
-    className="primary-button"
-    onClick={() => handleMarkPickedUp(pickup.id)}
-  >
-    Mark as Picked Up
-  </button>
-)}
-    </div>
-  ))}
+        <p>
+          <strong>Status:</strong>{" "}
+          <span className={`ngo-status-badge status-${pickup.status}`}>
+            {pickup.status}
+          </span>
+        </p>
+
+        {pickup.status === "assigned" && (
+          <>
+            <p>
+              <strong>Pickup Address:</strong>{" "}
+              {pickup.donation.pickup_address}
+            </p>
+
+            <button
+              className="primary-button"
+              onClick={() =>
+                navigateToAddress(pickup.donation.pickup_address)
+              }
+            >
+              Navigate to Pickup
+            </button>
+
+            <button
+              className="primary-button"
+              onClick={() => handleMarkPickedUp(pickup.id)}
+            >
+              Mark as Picked Up
+            </button>
+          </>
+        )}
+
+        {pickup.status === "picked_up" && (
+          <>
+            <p>
+              <strong>NGO Delivery Address:</strong>{" "}
+              {ngoAddress || "NGO address is not available."}
+            </p>
+
+            <button
+              className="primary-button"
+              disabled={!ngoAddress}
+              onClick={() => navigateToAddress(ngoAddress)}
+            >
+              Navigate to NGO
+            </button>
+          </>
+        )}
+      </div>
+    );
+  })}
 </div>
-
 
 
 <div className="dashboard-card">
