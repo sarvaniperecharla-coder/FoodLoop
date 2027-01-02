@@ -1,5 +1,4 @@
 
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -50,9 +49,10 @@ def create_ngo_profile(
     )
 
     # Get NGO coordinates
+    # Try the complete address first, then the city-level address
     coordinates = get_coordinates(
-        full_address,
-        fallback_address=f"{ngo_data.city}, {ngo_data.state}, India"
+        f"{ngo_data.city}, {ngo_data.state}, India",
+        fallback_address=full_address
     )
 
     if coordinates is None:
@@ -165,9 +165,10 @@ def update_ngo_profile(
             f"{new_state}, {new_pincode}, India"
         )
 
+        # Try the complete address first, then the city-level address
         coordinates = get_coordinates(
-            full_address,
-            fallback_address=f"{new_city}, {new_state}, India"
+            f"{new_city}, {new_state}, India",
+            fallback_address=full_address
         )
 
         if coordinates is None:
